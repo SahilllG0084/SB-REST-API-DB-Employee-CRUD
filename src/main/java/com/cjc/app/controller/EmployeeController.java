@@ -1,7 +1,9 @@
 package com.cjc.app.controller;
 
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -10,45 +12,63 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.cjc.app.model.Employee;
 import com.cjc.app.model.Employees;
 import com.cjc.app.service.EmployeeService;
 
 @RestController
-@RequestMapping(value = "/api")
+@RequestMapping(value = "/api/v2")
 public class EmployeeController {
      
-	 @Autowired
 	 private EmployeeService empserv;
 	 
-	 @PostMapping(value = "/addEmployee", produces = {"application/xml", "application/json"}, consumes = {"application/xml", "application/json"})
-	 public Employee addEmployee(@RequestBody Employee employee)
+	 public EmployeeController(EmployeeService empserv) {
+		super();
+		this.empserv = empserv;
+	}
+
+	 @PostMapping(value = "/employees",produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE}, 
+			                           consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+	 public ResponseEntity<Employee> addEmployee(@RequestBody Employee employee)
 	 {
 		Employee dbemp = empserv.saveEmployee(employee);
 		
-		return dbemp;
+		if(dbemp != null)
+		{
+			return new ResponseEntity<Employee>(dbemp, HttpStatus.CREATED);
+		}
+		    return new ResponseEntity<Employee>(HttpStatus.INTERNAL_SERVER_ERROR);
 	 }
 	 
-	 @GetMapping(value = "/getEmployee/{id}" , produces = {"application/xml" , "application/json"})
-	 public Employee getEmployee(@PathVariable("id") int id)
+	 @GetMapping(value = "/employees/{id}", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+	 public ResponseEntity<Employee> getEmployee(@PathVariable("id") int id)
 	 {
 		 System.out.println("Employee Data Fetched : "+id);
 		 
 		 Employee emp = empserv.getEmployee(id);
 		
-		return emp;
+		 if(emp != null)
+		 {
+			 return new ResponseEntity<Employee>(emp, HttpStatus.OK);
+		 }
+		     return new ResponseEntity<Employee>(HttpStatus.NOT_FOUND);
 	 }
 	 
-	 @GetMapping(value = "/getEmployees")
-	 public List<Employee> getAllEmployees()
+	 @GetMapping(value = "/employees", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+	 public ResponseEntity<List<Employee>> getAllEmployees()
 	 {
 		 List<Employee> list = empserv.getAllEmployees();
 		 
-		 return list;
+		 if(!list.isEmpty())
+		 {
+			 return new ResponseEntity<List<Employee>>(list, HttpStatus.FOUND);
+		 }
+		     return new ResponseEntity<List<Employee>>(HttpStatus.NO_CONTENT);
 	 }
 	 
-	 @GetMapping(value = "/getEmployees-xml" , consumes = {"application/xml"} , produces = {"application/xml"})
+	 @GetMapping(value = "/employees-xml", produces = {MediaType.APPLICATION_XML_VALUE})
 	 public Employees getAllEomployeesXml()
 	 {   
 		 List<Employee> list = empserv.getEmployees();
@@ -59,7 +79,7 @@ public class EmployeeController {
 		 return emp;
 	 }
 	 
-	 @DeleteMapping(value = "/deleteEmployee/{id}")
+	 @DeleteMapping(value = "/employees/{id}")
 	 public String deleteEmployee(@PathVariable ("id") int id)
 	 {
 		 String msg = empserv.deleteEmployee(id);
@@ -67,7 +87,8 @@ public class EmployeeController {
 		 return msg;
 	 }
 	 
-	 @PutMapping(value = "/updateEmployee/{id}") 
+	 @PutMapping(value = "/employees/{id}", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE}, 
+			                                consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE}) 
 	 public Employee updateEmployee(@PathVariable("id") int id, @RequestBody Employee employee)
 	 {
 		   Employee updateEmployee = empserv.updateEmployee(id, employee);
@@ -75,11 +96,39 @@ public class EmployeeController {
 		   return updateEmployee;
 	 }
 	 
-	 @PatchMapping(value = "/editEmployee/{id}")
+	 @PatchMapping(value = "/employees/{id}", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE}, 
+			                                  consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
 	 public Employee editEmplopyee(@PathVariable("id") int id, @RequestBody Employee emp)
 	 {
 		    Employee editEmployee = empserv.editEmployee(id, emp);
 		    
 		    return editEmployee;
+	 }
+	 
+	 @GetMapping(value = "/employees/paging", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+	 public List<Employee> getEmployeeByPagination(@RequestParam(defaultValue = "0")int pageNum, 
+			                                       @RequestParam(defaultValue = "10") int pageSize)
+	 {
+		   return empserv.getEmployeeByPagination(pageNum , pageSize); 
+	 }
+	 
+	 @GetMapping(value = "/employees/sortBySalary", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+	 public List<Employee> getEmployeeBySorting(@RequestParam(defaultValue = "asc") String direction)
+	 {
+		 return empserv.getEmployeeBySorting(direction);
+	 }
+	 
+	 @GetMapping(value = "/employees/findByName/{name}", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+	 public List<Employee> getEmployeeByName(@PathVariable("name") String name)
+	 {
+		 return empserv.findEmployeeName(name);
+	 }
+	 
+	 @GetMapping(value = "/employees/filter", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+	 public List<Employee> getEmployeeByFiltering(@RequestParam(required = false) String designation,
+			                                      @RequestParam(required = false) double minSalary,
+			                                      @RequestParam(required = false) double maxSalary)
+	 {
+		 return empserv.getEmployeeByFiltering(designation, minSalary, maxSalary);
 	 }
 }

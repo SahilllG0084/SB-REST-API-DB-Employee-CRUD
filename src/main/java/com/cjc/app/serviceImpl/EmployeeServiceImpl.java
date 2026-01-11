@@ -1,7 +1,12 @@
 package com.cjc.app.serviceImpl;
 
+import java.util.Collections;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import com.cjc.app.model.Employee;
 import com.cjc.app.repository.EmployeeRepository;
@@ -112,4 +117,52 @@ public class EmployeeServiceImpl implements EmployeeService{
 		
 		return null;
 	} 
+	
+	@Override
+	public List<Employee> getEmployeeByPagination(int pageNum, int pageSize) {
+		
+		Pageable pages = PageRequest.of(pageNum, pageSize);
+		
+		Page<Employee> findedemps = emprepo.findAll(pages);
+		
+		if(findedemps.hasContent())
+		{
+		       return findedemps.getContent();
+		}		
+      		   return null;
+	}
+	
+	@Override
+	public List<Employee> getEmployeeBySorting(String direction) {
+		
+		Sort sort;
+		
+		if(direction != null && direction.equalsIgnoreCase("desc"))
+		{
+			sort = Sort.by(Sort.Direction.DESC, "salary");
+		}
+		else
+		{
+			sort = Sort.by(Sort.Direction.ASC, "salary");
+		}
+		
+		return emprepo.findAll(sort);
+	}
+	
+	@Override
+	public List<Employee> findEmployeeName(String name) {
+		
+		List<Employee> emplist = emprepo.findByName(name);
+		
+		if(!emplist.isEmpty())
+		   return emplist;
+		else
+		   return Collections.emptyList();
+	}
+	
+	@Override
+	public List<Employee> getEmployeeByFiltering(String designation, double minSalary, double maxSalary) {
+		
+		return emprepo.filterEmployees(designation, minSalary, maxSalary);
+	}
 }
