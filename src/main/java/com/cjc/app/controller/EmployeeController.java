@@ -1,10 +1,13 @@
 package com.cjc.app.controller;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import javax.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.cjc.app.exception.ApiError;
+import com.cjc.app.exception.EmployeeNotFoundException;
 import com.cjc.app.model.Employee;
 import com.cjc.app.model.Employees;
 import com.cjc.app.service.EmployeeService;
@@ -130,5 +135,18 @@ public class EmployeeController {
 			                                      @RequestParam(required = false) double maxSalary)
 	 {
 		 return empserv.getEmployeeByFiltering(designation, minSalary, maxSalary);
+	 }
+	 
+	 @ExceptionHandler(value = EmployeeNotFoundException.class)
+	 public ResponseEntity<ApiError> handleEmployeeNotFoundException(EmployeeNotFoundException e, HttpServletRequest request)
+	 {
+		 ApiError apiError = new ApiError();
+		 
+		 apiError.setTimestamp(LocalDateTime.now());
+		 apiError.setStatus(HttpStatus.NOT_FOUND.value());
+		 apiError.setPath(request.getRequestURI());
+		 apiError.setMessage(e.getMessage());
+		 
+		 return new ResponseEntity<ApiError>(apiError, HttpStatus.NOT_FOUND);
 	 }
 }

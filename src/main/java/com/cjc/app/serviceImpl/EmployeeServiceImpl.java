@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import com.cjc.app.exception.EmployeeNotFoundException;
 import com.cjc.app.model.Employee;
 import com.cjc.app.repository.EmployeeRepository;
 import com.cjc.app.service.EmployeeService;
@@ -36,7 +37,7 @@ public class EmployeeServiceImpl implements EmployeeService{
 			return employee;
 		}
 		
-		return null;
+		throw new EmployeeNotFoundException("Employee Not Found For Given Id : " + id);
 	}
 
 	@Override
